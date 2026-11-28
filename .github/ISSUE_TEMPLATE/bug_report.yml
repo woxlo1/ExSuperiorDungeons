@@ -1,0 +1,48 @@
+name: Bug report
+description: Report a problem with ExSuperiorDungeons
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Plugin version
+      placeholder: "0.1.0-SNAPSHOT (build or commit)"
+    validations:
+      required: true
+  - type: input
+    id: server-software
+    attributes:
+      label: Server software and version
+      placeholder: "Paper 1.20.4 build 100"
+    validations:
+      required: true
+  - type: input
+    id: java-version
+    attributes:
+      label: Java version
+      placeholder: "21.0.5"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the command or action and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Paste the console output or link a gist. Remove secrets.
+      render: shell
+    validations:
+      required: false
+  - type: textarea
+    id: platform
+    attributes:
+      label: Platforms and versions affected
+      description: "For example: Paper 1.20.4 only, or all versions."
+    validations:
+      required: false

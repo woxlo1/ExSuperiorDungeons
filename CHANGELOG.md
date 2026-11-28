@@ -35,6 +35,11 @@ Versioning.
   Paper 1.17.1 does not bundle MiniMessage.
 - `/sdungeon help` now includes the admin subcommands.
 
+### Fixed
+
+- Test instances return the player to the previous location before teardown so
+  an occupied world cannot block unload and leave a `sdng_` folder behind.
+
 ### Not verified
 
 - No running Paper or Folia server, in-game command, teleport, world copy,

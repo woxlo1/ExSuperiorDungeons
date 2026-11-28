@@ -164,6 +164,7 @@ public final class AdminCommandHandler {
                 return;
             }
             RelativeSpawn spawn = dungeon.spawn();
+            Location previous = player.getLocation();
             Location destination = new Location(world, spawn.x(), spawn.y(), spawn.z(),
                     spawn.yaw(), spawn.pitch());
             teleports.teleport(player, destination).whenComplete((ok, teleportError) ->
@@ -176,11 +177,32 @@ public final class AdminCommandHandler {
                         }
                         send(sender, locale, MessageKeys.ADMIN_TEST_OK,
                                 Placeholder.unparsed("world", handle.worldName()));
-                        plugin.scheduler().runGlobalLater(() -> teardownQuietly(handle),
-                                TEST_TEARDOWN_DELAY_TICKS);
+                        scheduleReturnAndTeardown(player, previous, handle);
                     }));
         }));
         return true;
+    }
+
+    private void scheduleReturnAndTeardown(Player player, Location previous, InstanceHandle handle) {
+        plugin.scheduler().runGlobalLater(() -> {
+            if (!player.isOnline()) {
+                teardownQuietly(handle);
+                return;
+            }
+            World previousWorld = previous.getWorld();
+            if (previousWorld == null || Bukkit.getWorld(previousWorld.getName()) == null) {
+                teardownQuietly(handle);
+                return;
+            }
+            teleports.teleport(player, previous.clone()).whenComplete((ok, error) ->
+                    plugin.scheduler().runGlobal(() -> {
+                        if (error != null || !Boolean.TRUE.equals(ok)) {
+                            plugin.getLogger().log(Level.WARNING,
+                                    "Could not return test player before teardown", error);
+                        }
+                        teardownQuietly(handle);
+                    }));
+        }, TEST_TEARDOWN_DELAY_TICKS);
     }
 
     private void teardownQuietly(InstanceHandle handle) {

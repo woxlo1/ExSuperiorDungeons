@@ -56,8 +56,10 @@ container (it must contain `level.dat`) and create
       localized file, key path and machine code.
 - [ ] `admin test-instance example` teleports the player to the dungeon's
       relative spawn and reports the generated world name.
-- [ ] After one minute the generated `sdng_` world is unloaded and its folder
-      is gone.
+- [ ] After one minute the player is returned to the previous location, the
+      generated `sdng_` world is unloaded, and its folder is gone.
+- [ ] Disconnecting before the timer still leaves no `sdng_` folder after
+      restart.
 - [ ] Killing the server during a test instance and restarting removes the
       leftover `sdng_` folder on startup sweep.
 - [ ] An ordinary `world` folder and a symlink named `sdng_link` are never

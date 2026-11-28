@@ -5,6 +5,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.logging.Level;
+import java.util.stream.Stream;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -84,8 +85,8 @@ public final class AdminCommandHandler {
         }
         String prefix = args[2].toLowerCase(Locale.ROOT);
         if ("validate".equalsIgnoreCase(args[1])) {
-            return loader.loadAll().stream()
-                    .map(DungeonFileLoader.LoadedDungeon::file)
+            return Stream.concat(Stream.of("all"), loader.loadAll().stream()
+                            .map(DungeonFileLoader.LoadedDungeon::file))
                     .filter(file -> file.toLowerCase(Locale.ROOT).startsWith(prefix))
                     .toList();
         }
@@ -107,6 +108,7 @@ public final class AdminCommandHandler {
             return true;
         }
         List<DungeonFileLoader.LoadedDungeon> files = args.length == 3
+                && !"all".equalsIgnoreCase(args[2])
                 ? loader.loadFile(args[2]).map(List::of).orElseGet(List::of)
                 : loader.loadAll();
         if (files.isEmpty()) {

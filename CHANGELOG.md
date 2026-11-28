@@ -39,6 +39,9 @@ Versioning.
 
 - Test instances return the player to the previous location before teardown so
   an occupied world cannot block unload and leave a `sdng_` folder behind.
+- Flatten dotted YAML catalog keys when loading bundled language files. The
+  previous `getKeys(false)` loader stored only parent keys, so every dotted
+  command message failed at runtime.
 
 ### Not verified
 

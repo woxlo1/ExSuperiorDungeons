@@ -31,6 +31,7 @@ import io.github.woxlo1.exsuperiordungeons.platform.scheduler.Scheduler;
 import io.github.woxlo1.exsuperiordungeons.platform.world.TeleportGateway;
 import io.github.woxlo1.exsuperiordungeons.plugin.command.AdminCommandHandler;
 import io.github.woxlo1.exsuperiordungeons.plugin.dungeon.DungeonFileLoader;
+import io.github.woxlo1.exsuperiordungeons.plugin.i18n.CatalogLoader;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 /** Entry point. Wires configuration, platform detection and the scaffold services. */
@@ -145,11 +146,7 @@ public final class ExSuperiorDungeonsPlugin extends JavaPlugin {
             }
             try (Reader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
                 YamlConfiguration yaml = YamlConfiguration.loadConfiguration(reader);
-                Map<String, String> catalog = new HashMap<>();
-                for (String key : yaml.getKeys(false)) {
-                    catalog.put(key, yaml.getString(key, ""));
-                }
-                catalogs.put(locale, catalog);
+                catalogs.put(locale, CatalogLoader.flatten(yaml));
             } catch (IOException e) {
                 getLogger().log(Level.WARNING, "Failed to read bundled language file: " + locale, e);
             }

@@ -28,7 +28,8 @@ Current automated coverage:
 - `platform/detect`: Paper detection when the Folia marker is absent.
 - `plugin/dungeon`: YAML-to-parser loading, malformed YAML findings and unsafe
   file-name rejection.
-- `plugin/i18n`: key parity between code, `en_US.yml` and `ja_JP.yml`.
+- `plugin/i18n`: key parity between code, `en_US.yml` and `ja_JP.yml`, plus
+  runtime flattening of dotted keys into the shape `MessageService` looks up.
 - `plugin/arch`: module dependency rules.
 
 The provider contract tests use an in-memory implementation. They do **not**

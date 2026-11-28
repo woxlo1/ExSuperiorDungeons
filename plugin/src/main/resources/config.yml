@@ -2,3 +2,9 @@ config-version: 1
 
 language:
   default: en_US
+
+party:
+  ready-timeout-seconds: 30
+
+run:
+  reconnect-grace-seconds: 30

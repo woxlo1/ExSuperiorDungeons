@@ -16,6 +16,27 @@ permissions:
   exsuperiordungeons.command.version:
     description: Allows use of the version subcommand
     default: true
+  exsuperiordungeons.command.open:
+    description: Allows creating a party
+    default: true
+  exsuperiordungeons.command.join:
+    description: Allows joining a party
+    default: true
+  exsuperiordungeons.command.leave:
+    description: Allows leaving a party
+    default: true
+  exsuperiordungeons.command.ready:
+    description: Allows toggling party readiness
+    default: true
+  exsuperiordungeons.command.start:
+    description: Allows starting a run
+    default: true
+  exsuperiordungeons.command.exit:
+    description: Allows exiting a run
+    default: true
+  exsuperiordungeons.command.party:
+    description: Allows inspecting a party
+    default: true
   exsuperiordungeons.admin:
     description: Allows dungeon validation and test instances
     default: op

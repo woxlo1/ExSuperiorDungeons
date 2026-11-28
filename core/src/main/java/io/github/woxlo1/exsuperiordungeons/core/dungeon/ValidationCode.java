@@ -9,5 +9,6 @@ public enum ValidationCode {
     UNSUPPORTED_SCHEMA,
     ABSOLUTE_COORDINATES,
     INVALID_NUMBER,
+    INVALID_YAML,
     UNKNOWN_KEY
 }

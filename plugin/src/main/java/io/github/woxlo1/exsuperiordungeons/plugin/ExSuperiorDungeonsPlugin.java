@@ -7,6 +7,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Level;
@@ -22,8 +23,14 @@ import io.github.woxlo1.exsuperiordungeons.core.i18n.MessageKeys;
 import io.github.woxlo1.exsuperiordungeons.core.i18n.MessageService;
 import io.github.woxlo1.exsuperiordungeons.platform.detect.Platform;
 import io.github.woxlo1.exsuperiordungeons.platform.detect.PlatformDetector;
+import io.github.woxlo1.exsuperiordungeons.platform.instance.InstanceProvider;
 import io.github.woxlo1.exsuperiordungeons.platform.paper.PaperScheduler;
+import io.github.woxlo1.exsuperiordungeons.platform.paper.PaperTeleportGateway;
+import io.github.woxlo1.exsuperiordungeons.platform.paper.WorldCopyProvider;
 import io.github.woxlo1.exsuperiordungeons.platform.scheduler.Scheduler;
+import io.github.woxlo1.exsuperiordungeons.platform.world.TeleportGateway;
+import io.github.woxlo1.exsuperiordungeons.plugin.command.AdminCommandHandler;
+import io.github.woxlo1.exsuperiordungeons.plugin.dungeon.DungeonFileLoader;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 /** Entry point. Wires configuration, platform detection and the scaffold services. */
@@ -31,6 +38,8 @@ public final class ExSuperiorDungeonsPlugin extends JavaPlugin {
 
     private MessageService messages;
     private Scheduler scheduler;
+    private InstanceProvider instances;
+    private AdminCommandHandler adminCommands;
 
     @Override
     public void onEnable() {
@@ -44,6 +53,12 @@ public final class ExSuperiorDungeonsPlugin extends JavaPlugin {
 
         this.scheduler = new PaperScheduler(this);
         this.messages = new MessageService(loadCatalogs(), configuredLocale());
+        this.instances = new WorldCopyProvider(this, scheduler);
+        TeleportGateway teleports = new PaperTeleportGateway();
+        DungeonFileLoader loader = new DungeonFileLoader(
+                getDataFolder().toPath().resolve("dungeons"));
+        this.adminCommands = new AdminCommandHandler(this, messages, instances, teleports,
+                loader, this::localeOf);
 
         PluginCommand command = getCommand("sdungeon");
         if (command == null) {
@@ -51,8 +66,19 @@ public final class ExSuperiorDungeonsPlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        command.setExecutor(this::onCommand);
-        command.setTabCompleter((sender, cmd, alias, args) -> Collections.emptyList());
+        command.setExecutor((sender, cmd, label, args) -> {
+            if (args.length > 0 && "admin".equalsIgnoreCase(args[0])) {
+                return adminCommands.onCommand(sender, args);
+            }
+            return onCommand(sender, cmd, label, args);
+        });
+        command.setTabCompleter((sender, cmd, alias, args) -> {
+            if (args.length > 0 && "admin".equalsIgnoreCase(args[0])) {
+                return adminCommands.tabComplete(args);
+            }
+            return completeRoot(args);
+        });
+        scheduler.runGlobalLater(instances::sweep, 20L);
         getLogger().info("ExSuperiorDungeons " + getDescription().getVersion() + " enabled on Paper.");
     }
 
@@ -86,6 +112,16 @@ public final class ExSuperiorDungeonsPlugin extends JavaPlugin {
                         Placeholder.unparsed("input", subcommand)));
                 return true;
         }
+    }
+
+    private List<String> completeRoot(String[] args) {
+        if (args.length != 1) {
+            return Collections.emptyList();
+        }
+        String prefix = args[0].toLowerCase(Locale.ROOT);
+        return List.of("help", "version", "admin").stream()
+                .filter(value -> value.startsWith(prefix))
+                .toList();
     }
 
     private String localeOf(CommandSender sender) {

@@ -16,3 +16,6 @@ permissions:
   exsuperiordungeons.command.version:
     description: Allows use of the version subcommand
     default: true
+  exsuperiordungeons.admin:
+    description: Allows dungeon validation and test instances
+    default: op

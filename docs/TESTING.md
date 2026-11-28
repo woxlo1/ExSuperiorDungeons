@@ -13,8 +13,10 @@ ArchUnit module-boundary tests. No server is required.
 
 Current automated coverage:
 
-- `core/run`: every allowed and forbidden state transition, plus concurrent
-  transition attempts.
+- `core/run`: every allowed and forbidden state transition, concurrent
+  transition attempts, lives, timer, reconnect grace and cleanup guarantees.
+- `core/party`: join-code format and collision retry, party size limits,
+  leader transfer and the ready gate.
 - `core/i18n`: locale resolution, prefix behavior, placeholders, fail-closed
   missing keys.
 - `core/dungeon`: versioned parsing, actionable findings, relative spawn
@@ -28,6 +30,7 @@ Current automated coverage:
 - `platform/detect`: Paper detection when the Folia marker is absent.
 - `plugin/dungeon`: YAML-to-parser loading, malformed YAML findings and unsafe
   file-name rejection.
+- `plugin/game`: pure boss-bar remaining-time formatting.
 - `plugin/i18n`: key parity between code, `en_US.yml` and `ja_JP.yml`, plus
   runtime flattening of dotted keys into the shape `MessageService` looks up.
 - `plugin/arch`: module dependency rules.
@@ -43,7 +46,10 @@ Setup: put a real world folder named `template_world` in the server world
 container (it must contain `level.dat`) and create
 `plugins/ExSuperiorDungeons/dungeons/example.yml` with `schema-version: 1`,
 `id: example`, `display-name`, `template: template_world`, and a relative
-`spawn` block containing only `x`, `y`, `z`, `yaw` and `pitch`.
+`spawn` block containing only `x`, `y`, `z`, `yaw` and `pitch`. M2 also accepts
+optional `party.min-size`, `party.max-size`, `run.lives` and
+`run.time-limit-seconds` sections under the same schema version; omitting them
+keeps the previous behavior.
 
 ### Paper 1.20.4 owner evidence (2026-11-28)
 
@@ -95,6 +101,42 @@ Platform: Paper 26.3
       descriptor warnings or errors.
 - [ ] Chat output renders correctly with Adventure 5.2.0.
 
+## M2 manual checklist (all NOT RUN)
+
+Parties and run lifecycle have build and server-free test evidence only. No M2
+behavior has been exercised on a running Paper server.
+
+- [ ] `/sdungeon open example` creates a party, prints a six-character code,
+      and `/sdungeon party info` shows leader, size and ready count.
+- [ ] `/sdungeon join <code>` joins a second player; a third join is refused
+      when `party.max-size` is 2.
+- [ ] `/sdungeon ready` by every member prints the all-ready line; the leader
+      can start only after the ready gate passes.
+- [ ] `/sdungeon party cancel` by a non-leader is refused; the leader's cancel
+      disbands the waiting party before the timeout.
+- [ ] The ready-check timeout disbands an idle party after
+      `party.ready-timeout-seconds`.
+- [ ] `/sdungeon start` creates one generated world, teleports all ready
+      members to the relative spawn, and shows a localized Adventure boss bar.
+- [ ] A member death spends one team life; the last life moves the run to
+      `FAILED`, clears mobs/drops/projectiles, returns players and removes the
+      generated world.
+- [ ] The time limit expires the run, shows the failure message and removes the
+      generated world.
+- [ ] The leader leaves while the party is waiting; leadership transfers to
+      the earliest remaining member.
+- [ ] `/sdungeon leave` before start removes only the leaving member; during a
+      run it returns that player to the saved location.
+- [ ] `/sdungeon exit` returns a run member and leaves the remaining party
+      active.
+- [ ] A disconnect reconnects inside `run.reconnect-grace-seconds` and returns
+      to the instance; after the grace period the player is treated as left.
+- [ ] All players disconnect; cleanup still runs and no `sdng_` folder remains.
+- [ ] The server stops mid-run; the startup sweep removes the leftover `sdng_`
+      folder after restart.
+- [ ] Console/player permission denials use the localized `command.no-permission`
+      line and no run or party is created.
+
 ## API evidence for M1
 
 The Paper 1.18.2 signatures used by M1 were checked against the official Javadoc
@@ -119,5 +161,24 @@ player return, unload halt and folder removal. Startup sweep, disconnect/crash
 cleanup, permission denial, malformed-dungeon output, Paper 1.18.2/26.3, and
 all Folia behavior remain `NOT RUN`.
 
-Later milestones add parties, stages, rewards, reload and exploit guards. This
-file must be extended when those features arrive.
+## API evidence for M2
+
+The Adventure 4.11.0 signatures used by the M2 boss bar were checked against
+the official Javadoc on 2026-11-28:
+
+- `BossBar.bossBar(Component, float, BossBar.Color, BossBar.Overlay)`.
+- `BossBar.Color.BLUE`; `BossBar.Overlay.NOTCHED_10` (the 4.11.0 enum name).
+- `BossBar#name(Component)` and `BossBar#progress(float)`.
+- `Audience#showBossBar(BossBar)` and `Audience#hideBossBar(BossBar)`.
+
+Sources:
+
+- https://jd.advntr.dev/api/4.11.0/net/kyori/adventure/bossbar/BossBar.html
+- https://jd.advntr.dev/api/4.11.0/net/kyori/adventure/bossbar/BossBar.Color.html
+- https://jd.advntr.dev/api/4.11.0/net/kyori/adventure/bossbar/BossBar.Overlay.html
+- https://jd.advntr.dev/api/4.11.0/net/kyori/adventure/audience/Audience.html
+
+Signature evidence is complete; no boss bar was rendered on a running server.
+
+Later milestones add stages, rewards, reload and exploit guards. This file
+must be extended when those features arrive.

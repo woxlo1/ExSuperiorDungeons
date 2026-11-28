@@ -28,12 +28,26 @@ Versioning.
   `/sdungeon admin test-instance [id]`, with localized operator messages and an
   op-only `exsuperiordungeons.admin` permission.
 - Server-free contract tests for core file safety and the instance provider.
+- Optional `party.min-size`/`party.max-size` and `run.lives`/
+  `run.time-limit-seconds` fields in versioned dungeon files.
+- `core/party` with six-character join codes, size limits, leader transfer and
+  a ready gate with a configurable timeout and leader cancel.
+- `core/run` lifecycle object with team lives, timer, reconnect grace and
+  cleanup through the existing state machine.
+- `/sdungeon open|join|leave|ready|start|exit` and `/sdungeon party info|cancel`
+  with permission nodes and localized messages.
+- Adventure boss bar showing the localized dungeon name and remaining time.
+- Disconnect grace, death-based life loss, timeout failure, entity clearing and
+  instance teardown on CLEANUP.
 
 ### Changed
 
 - Version floor set to Paper 1.18.2 (from the provisional 1.17) because
   Paper 1.17.1 does not bundle MiniMessage.
-- `/sdungeon help` now includes the admin subcommands.
+- `/sdungeon help` now includes the admin subcommands and the M2 party/run
+  commands.
+- `OPEN -> CLEANUP` is now an allowed state transition so failed instance
+  creation can still tear down.
 
 ### Fixed
 
@@ -51,5 +65,8 @@ Versioning.
   the one-minute player return, unload halt and folder removal. CI smoke tests,
   startup sweep, disconnect/crash cleanup, permission denial, malformed dungeon
   output, Paper 1.18.2/26.3 and Folia remain unverified.
+- M2 has build and server-free test evidence only. No running server, Paper
+  instance, in-game command, boss bar render, reconnect, timeout or cleanup was
+  exercised, and Folia remains unsupported at runtime.
 - Runtime compatibility is still not claimed; see `docs/TESTING.md` and
   `docs/COMPATIBILITY.md`.

@@ -33,6 +33,7 @@ public final class MessageKeys {
     public static final String PARTY_ALL_READY = "party.all-ready";
     public static final String PARTY_STARTING = "party.starting";
     public static final String PARTY_TIMEOUT = "party.timeout";
+    public static final String PARTY_CANCELLED = "party.cancelled";
     public static final String PARTY_ERROR_NOT_MEMBER = "party.error.not-member";
     public static final String PARTY_ERROR_ALREADY_MEMBER = "party.error.already-member";
     public static final String PARTY_ERROR_PARTY_FULL = "party.error.party-full";

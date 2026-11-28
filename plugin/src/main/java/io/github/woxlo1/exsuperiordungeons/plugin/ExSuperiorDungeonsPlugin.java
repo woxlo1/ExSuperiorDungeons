@@ -30,8 +30,11 @@ import io.github.woxlo1.exsuperiordungeons.platform.paper.WorldCopyProvider;
 import io.github.woxlo1.exsuperiordungeons.platform.scheduler.Scheduler;
 import io.github.woxlo1.exsuperiordungeons.platform.world.TeleportGateway;
 import io.github.woxlo1.exsuperiordungeons.plugin.command.AdminCommandHandler;
+import io.github.woxlo1.exsuperiordungeons.plugin.command.GameCommandHandler;
 import io.github.woxlo1.exsuperiordungeons.plugin.dungeon.DungeonFileLoader;
+import io.github.woxlo1.exsuperiordungeons.plugin.game.GameService;
 import io.github.woxlo1.exsuperiordungeons.plugin.i18n.CatalogLoader;
+import io.github.woxlo1.exsuperiordungeons.plugin.listener.GameListener;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 /** Entry point. Wires configuration, platform detection and the scaffold services. */
@@ -41,6 +44,7 @@ public final class ExSuperiorDungeonsPlugin extends JavaPlugin {
     private Scheduler scheduler;
     private InstanceProvider instances;
     private AdminCommandHandler adminCommands;
+    private GameCommandHandler gameCommands;
 
     @Override
     public void onEnable() {
@@ -60,6 +64,10 @@ public final class ExSuperiorDungeonsPlugin extends JavaPlugin {
                 getDataFolder().toPath().resolve("dungeons"));
         this.adminCommands = new AdminCommandHandler(this, messages, instances, teleports,
                 loader, this::localeOf);
+        GameService game = new GameService(this, messages, loader, instances, teleports,
+                scheduler, this::localeOf);
+        this.gameCommands = new GameCommandHandler(game);
+        getServer().getPluginManager().registerEvents(new GameListener(game), this);
 
         PluginCommand command = getCommand("sdungeon");
         if (command == null) {
@@ -71,11 +79,17 @@ public final class ExSuperiorDungeonsPlugin extends JavaPlugin {
             if (args.length > 0 && "admin".equalsIgnoreCase(args[0])) {
                 return adminCommands.onCommand(sender, args);
             }
+            if (args.length > 0 && gameCommands.handles(args[0])) {
+                return gameCommands.onCommand(sender, args);
+            }
             return onCommand(sender, cmd, label, args);
         });
         command.setTabCompleter((sender, cmd, alias, args) -> {
             if (args.length > 0 && "admin".equalsIgnoreCase(args[0])) {
                 return adminCommands.tabComplete(args);
+            }
+            if (args.length > 0 && gameCommands.handles(args[0])) {
+                return gameCommands.tabComplete(args);
             }
             return completeRoot(args);
         });
@@ -120,7 +134,8 @@ public final class ExSuperiorDungeonsPlugin extends JavaPlugin {
             return Collections.emptyList();
         }
         String prefix = args[0].toLowerCase(Locale.ROOT);
-        return List.of("help", "version", "admin").stream()
+        return List.of("help", "version", "admin", "open", "join", "leave", "ready",
+                "start", "exit", "party").stream()
                 .filter(value -> value.startsWith(prefix))
                 .toList();
     }

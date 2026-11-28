@@ -14,7 +14,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 import io.github.woxlo1.exsuperiordungeons.core.dungeon.DungeonDefinition;
+import io.github.woxlo1.exsuperiordungeons.core.dungeon.PartyLimits;
 import io.github.woxlo1.exsuperiordungeons.core.dungeon.RelativeSpawn;
+import io.github.woxlo1.exsuperiordungeons.core.dungeon.RunLimits;
 
 /**
  * Server-free contract skeleton. These tests validate the provider contract
@@ -60,7 +62,7 @@ class InstanceProviderContractTest {
 
     private static DungeonDefinition definition() {
         return new DungeonDefinition(1, "test", "Test Dungeon", "test_template",
-                new RelativeSpawn(1, 2, 3, 0, 0));
+                new RelativeSpawn(1, 2, 3, 0, 0), PartyLimits.unlimited(), RunLimits.defaults());
     }
 
     private static <T> T done(CompletableFuture<T> future) {

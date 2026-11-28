@@ -101,13 +101,19 @@ public final class DungeonFileLoader {
                 root.put(key, yaml.get(key));
             }
         }
-        ConfigurationSection spawn = yaml.getConfigurationSection("spawn");
-        if (spawn != null) {
-            root.put("spawn", spawn.getValues(false));
-        } else if (yaml.contains("spawn")) {
-            root.put("spawn", yaml.get("spawn"));
-        }
+        section(root, yaml, "spawn");
+        section(root, yaml, "party");
+        section(root, yaml, "run");
         return root;
+    }
+
+    private static void section(Map<String, Object> root, YamlConfiguration yaml, String key) {
+        ConfigurationSection values = yaml.getConfigurationSection(key);
+        if (values != null) {
+            root.put(key, values.getValues(false));
+        } else if (yaml.contains(key)) {
+            root.put(key, yaml.get(key));
+        }
     }
 
     private static boolean isYamlFile(Path file) {

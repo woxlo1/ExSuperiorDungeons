@@ -1,5 +1,6 @@
 package io.github.woxlo1.exsuperiordungeons.core.dungeon;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +13,8 @@ public final class DungeonParser {
     private static final Pattern SAFE_NAME = Pattern.compile("[a-z0-9_-]+");
     private static final Set<String> SPAWN_KEYS = Set.of("x", "y", "z", "yaw", "pitch");
     private static final Set<String> ABSOLUTE_MARKERS = Set.of("world", "absolute", "world-name");
+    private static final Set<String> PARTY_KEYS = Set.of("min-size", "max-size");
+    private static final Set<String> RUN_KEYS = Set.of("lives", "time-limit-seconds");
 
     private DungeonParser() {
     }
@@ -36,11 +39,14 @@ public final class DungeonParser {
         String template = name(root, "template", file, errors, ValidationCode.INVALID_TEMPLATE);
         String displayName = text(root, "display-name", file, errors);
         RelativeSpawn spawn = spawn(root, file, errors);
+        PartyLimits party = partyLimits(root, file, errors);
+        RunLimits run = runLimits(root, file, errors);
 
         if (!errors.isEmpty()) {
             return DungeonParseResult.failure(errors);
         }
-        return DungeonParseResult.success(new DungeonDefinition(schema, id, displayName, template, spawn));
+        return DungeonParseResult.success(
+                new DungeonDefinition(schema, id, displayName, template, spawn, party, run));
     }
 
     private static RelativeSpawn spawn(Map<String, Object> root, String file, List<ValidationError> errors) {
@@ -76,6 +82,98 @@ public final class DungeonParser {
             errors.add(new ValidationError(file, "spawn", ValidationCode.INVALID_NUMBER));
             return new RelativeSpawn(0, 0, 0, 0, 0);
         }
+    }
+
+    private static PartyLimits partyLimits(Map<String, Object> root, String file,
+            List<ValidationError> errors) {
+        Object value = root.get("party");
+        if (value == null) {
+            return PartyLimits.unlimited();
+        }
+        if (!(value instanceof Map)) {
+            errors.add(new ValidationError(file, "party", ValidationCode.INVALID_PARTY_LIMITS));
+            return PartyLimits.unlimited();
+        }
+        @SuppressWarnings("unchecked")
+        Map<String, Object> map = (Map<String, Object>) value;
+        for (String key : map.keySet()) {
+            if (!PARTY_KEYS.contains(key)) {
+                errors.add(new ValidationError(file, "party." + key, ValidationCode.UNKNOWN_KEY));
+            }
+        }
+        Integer min = optionalPositiveInt(map, "min-size", 1, "party.min-size", file,
+                errors, ValidationCode.INVALID_PARTY_LIMITS);
+        Integer max = optionalPositiveInt(map, "max-size", PartyLimits.UNLIMITED, "party.max-size",
+                file, errors, ValidationCode.INVALID_PARTY_LIMITS);
+        if (min == null || max == null) {
+            return PartyLimits.unlimited();
+        }
+        try {
+            return new PartyLimits(min, max);
+        } catch (IllegalArgumentException e) {
+            errors.add(new ValidationError(file, "party.max-size", ValidationCode.INVALID_PARTY_LIMITS));
+            return PartyLimits.unlimited();
+        }
+    }
+
+    private static RunLimits runLimits(Map<String, Object> root, String file,
+            List<ValidationError> errors) {
+        Object value = root.get("run");
+        if (value == null) {
+            return RunLimits.defaults();
+        }
+        if (!(value instanceof Map)) {
+            errors.add(new ValidationError(file, "run", ValidationCode.INVALID_RUN_LIMITS));
+            return RunLimits.defaults();
+        }
+        @SuppressWarnings("unchecked")
+        Map<String, Object> map = (Map<String, Object>) value;
+        for (String key : map.keySet()) {
+            if (!RUN_KEYS.contains(key)) {
+                errors.add(new ValidationError(file, "run." + key, ValidationCode.UNKNOWN_KEY));
+            }
+        }
+        Integer lives = optionalPositiveInt(map, "lives", RunLimits.DEFAULT_LIVES, "run.lives",
+                file, errors, ValidationCode.INVALID_RUN_LIMITS);
+        Long seconds = optionalPositiveLong(map, "time-limit-seconds",
+                RunLimits.DEFAULT_TIME_LIMIT.getSeconds(), "run.time-limit-seconds", file,
+                errors, ValidationCode.INVALID_RUN_LIMITS);
+        if (lives == null || seconds == null) {
+            return RunLimits.defaults();
+        }
+        try {
+            return new RunLimits(lives, Duration.ofSeconds(seconds));
+        } catch (IllegalArgumentException | ArithmeticException e) {
+            errors.add(new ValidationError(file, "run", ValidationCode.INVALID_RUN_LIMITS));
+            return RunLimits.defaults();
+        }
+    }
+
+    private static Integer optionalPositiveInt(Map<String, Object> map, String key, int fallback,
+            String path, String file, List<ValidationError> errors, ValidationCode code) {
+        Object value = map.get(key);
+        if (value == null) {
+            return fallback;
+        }
+        if (!(value instanceof Number) || ((Number) value).intValue() < 1
+                || ((Number) value).doubleValue() != ((Number) value).intValue()) {
+            errors.add(new ValidationError(file, path, code));
+            return null;
+        }
+        return ((Number) value).intValue();
+    }
+
+    private static Long optionalPositiveLong(Map<String, Object> map, String key, long fallback,
+            String path, String file, List<ValidationError> errors, ValidationCode code) {
+        Object value = map.get(key);
+        if (value == null) {
+            return fallback;
+        }
+        if (!(value instanceof Number) || ((Number) value).longValue() < 1) {
+            errors.add(new ValidationError(file, path, code));
+            return null;
+        }
+        return ((Number) value).longValue();
     }
 
     private static Integer integer(Map<String, Object> map, String key, String file,

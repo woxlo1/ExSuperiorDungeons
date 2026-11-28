@@ -6,7 +6,9 @@ public record DungeonDefinition(
         String id,
         String displayName,
         String template,
-        RelativeSpawn spawn) {
+        RelativeSpawn spawn,
+        PartyLimits party,
+        RunLimits run) {
 
     public static final int CURRENT_SCHEMA_VERSION = 1;
 }

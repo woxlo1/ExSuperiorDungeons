@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,36 @@ class DungeonParserTest {
         assertEquals(DungeonDefinition.CURRENT_SCHEMA_VERSION, definition.schemaVersion());
         assertEquals(1.5, definition.spawn().x());
         assertEquals(0.0, definition.spawn().y());
+        assertEquals(PartyLimits.unlimited(), definition.party());
+        assertEquals(RunLimits.defaults(), definition.run());
+    }
+
+    @Test
+    void parsesOptionalPartyAndRunLimits() {
+        Map<String, Object> root = validMap();
+        root.put("party", Map.of("min-size", 2, "max-size", 4));
+        root.put("run", Map.of("lives", 5, "time-limit-seconds", 120));
+
+        DungeonDefinition definition = DungeonParser.parse("dungeons/test.yml", root)
+                .definition().orElseThrow();
+
+        assertEquals(new PartyLimits(2, 4), definition.party());
+        assertEquals(5, definition.run().lives());
+        assertEquals(Duration.ofSeconds(120), definition.run().timeLimit());
+    }
+
+    @Test
+    void rejectsInvalidPartyAndRunLimits() {
+        Map<String, Object> root = validMap();
+        root.put("party", Map.of("min-size", 3, "max-size", 2));
+        root.put("run", Map.of("lives", 0, "time-limit-seconds", -1));
+
+        DungeonParseResult result = DungeonParser.parse("dungeons/test.yml", root);
+
+        assertTrue(result.definition().isEmpty());
+        assertTrue(hasCode(result, ValidationCode.INVALID_PARTY_LIMITS));
+        assertTrue(hasCode(result, ValidationCode.INVALID_RUN_LIMITS));
+        assertTrue(result.errors().stream().anyMatch(e -> "party.max-size".equals(e.keyPath())));
     }
 
     @Test

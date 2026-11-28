@@ -20,6 +20,39 @@ public final class MessageKeys {
     public static final String ADMIN_TEST_OK = "admin.test.ok";
     public static final String ADMIN_TEST_FAIL = "admin.test.fail";
 
+    public static final String COMMAND_NO_PERMISSION = "command.no-permission";
+    public static final String DUNGEON_NOT_FOUND = "dungeon.not-found";
+
+    public static final String PARTY_USAGE = "party.usage";
+    public static final String PARTY_CREATED = "party.created";
+    public static final String PARTY_JOINED = "party.joined";
+    public static final String PARTY_LEFT = "party.left";
+    public static final String PARTY_NOT_FOUND = "party.not-found";
+    public static final String PARTY_INFO = "party.info";
+    public static final String PARTY_READY = "party.ready";
+    public static final String PARTY_ALL_READY = "party.all-ready";
+    public static final String PARTY_STARTING = "party.starting";
+    public static final String PARTY_TIMEOUT = "party.timeout";
+    public static final String PARTY_ERROR_NOT_MEMBER = "party.error.not-member";
+    public static final String PARTY_ERROR_ALREADY_MEMBER = "party.error.already-member";
+    public static final String PARTY_ERROR_PARTY_FULL = "party.error.party-full";
+    public static final String PARTY_ERROR_NOT_LEADER = "party.error.not-leader";
+    public static final String PARTY_ERROR_NOT_READY = "party.error.not-ready";
+    public static final String PARTY_ERROR_RUN_ALREADY_STARTED = "party.error.run-already-started";
+    public static final String PARTY_ERROR_CLOSED = "party.error.closed";
+
+    public static final String RUN_USAGE = "run.usage";
+    public static final String RUN_NOT_FOUND = "run.not-found";
+    public static final String RUN_PLAYER_ONLY = "run.player-only";
+    public static final String RUN_STARTED = "run.started";
+    public static final String RUN_COMPLETED = "run.completed";
+    public static final String RUN_FAILED = "run.failed";
+    public static final String RUN_LIVES = "run.lives";
+    public static final String RUN_BOSSBAR = "run.bossbar";
+    public static final String RUN_MEMBER_LEFT = "run.member-left";
+    public static final String RUN_MEMBER_RETURNED = "run.member-returned";
+    public static final String RUN_RECONNECT = "run.reconnect";
+
     private MessageKeys() {
     }
 }

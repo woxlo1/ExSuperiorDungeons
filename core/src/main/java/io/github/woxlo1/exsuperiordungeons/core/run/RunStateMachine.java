@@ -22,6 +22,7 @@ public final class RunStateMachine {
             table.put(state, EnumSet.noneOf(RunState.class));
         }
         table.get(RunState.OPEN).add(RunState.STARTING);
+        table.get(RunState.OPEN).add(RunState.CLEANUP);
         table.get(RunState.OPEN).add(RunState.CLOSED);
         table.get(RunState.STARTING).add(RunState.RUNNING);
         table.get(RunState.STARTING).add(RunState.FAILED);

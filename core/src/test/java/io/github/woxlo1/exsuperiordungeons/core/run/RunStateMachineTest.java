@@ -54,7 +54,7 @@ class RunStateMachineTest {
         RunStateMachine machine = new RunStateMachine();
         EnumSet<RunState> snapshot = EnumSet.copyOf(machine.allowedTargets());
         machine.transitionTo(RunState.STARTING);
-        assertEquals(EnumSet.of(RunState.STARTING, RunState.CLOSED), snapshot);
+        assertEquals(EnumSet.of(RunState.STARTING, RunState.CLEANUP, RunState.CLOSED), snapshot);
         assertEquals(EnumSet.of(RunState.RUNNING, RunState.FAILED, RunState.CLEANUP),
                 EnumSet.copyOf(machine.allowedTargets()));
         assertThrows(UnsupportedOperationException.class, () -> machine.allowedTargets().add(RunState.OPEN));
@@ -134,6 +134,7 @@ class RunStateMachineTest {
         switch (from) {
             case OPEN:
                 result.add(RunState.STARTING);
+                result.add(RunState.CLEANUP);
                 result.add(RunState.CLOSED);
                 break;
             case STARTING:

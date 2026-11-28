@@ -9,14 +9,18 @@ import java.nio.file.NotDirectoryException;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Set;
 
 import io.github.woxlo1.exsuperiordungeons.core.safety.PathSafety;
 
 /**
  * Copies a template world into a new generated instance directory. The copy
- * refuses symlinks and special files, and removes a partial copy on failure.
+ * refuses symlinks and special files, omits the world-unique {@code uid.dat}
+ * and stale {@code session.lock}, and removes a partial copy on failure.
  */
 public final class TemplateCopier {
+
+    private static final Set<String> EXCLUDED_ROOT_FILES = Set.of("uid.dat", "session.lock");
 
     private TemplateCopier() {
     }
@@ -70,7 +74,11 @@ public final class TemplateCopier {
                     if (!attrs.isRegularFile()) {
                         throw new IOException("Template contains a non-regular file: " + file);
                     }
-                    Files.copy(file, target.resolve(relative(file)));
+                    String relative = relative(file);
+                    if (EXCLUDED_ROOT_FILES.contains(relative)) {
+                        return FileVisitResult.CONTINUE;
+                    }
+                    Files.copy(file, target.resolve(relative));
                     return FileVisitResult.CONTINUE;
                 }
 

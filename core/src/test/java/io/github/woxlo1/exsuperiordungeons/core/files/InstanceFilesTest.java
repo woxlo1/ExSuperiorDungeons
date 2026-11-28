@@ -34,6 +34,20 @@ class InstanceFilesTest {
     }
 
     @Test
+    void omitsWorldUniquenessAndLockFiles() throws IOException {
+        Path container = Files.createDirectory(tempDir.resolve("worlds"));
+        Path template = createTemplate(container, "dungeon_template");
+        Files.writeString(template.resolve("uid.dat"), "old-uid");
+        Files.writeString(template.resolve("session.lock"), "old-lock");
+
+        Path target = TemplateCopier.copy(container, "dungeon_template", "sdng_run_1");
+
+        assertFalse(Files.exists(target.resolve("uid.dat")));
+        assertFalse(Files.exists(target.resolve("session.lock")));
+        assertTrue(Files.isRegularFile(target.resolve("level.dat")));
+    }
+
+    @Test
     void refusesUnsafeNamesAndExistingTargets() throws IOException {
         Path container = Files.createDirectory(tempDir.resolve("worlds"));
         createTemplate(container, "dungeon_template");

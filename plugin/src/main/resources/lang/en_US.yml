@@ -1,0 +1,4 @@
+prefix: "<dark_gray>[<aqua>ExSD</aqua>]</dark_gray> "
+command.help: "<aqua>/sdungeon</aqua> help | version"
+command.version: "Version <version>"
+command.unknown: "Unknown subcommand: <input>. Use /sdungeon help."

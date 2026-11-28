@@ -1,0 +1,123 @@
+package io.github.woxlo1.exsuperiordungeons.plugin;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.logging.Level;
+
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import io.github.woxlo1.exsuperiordungeons.core.i18n.MessageKeys;
+import io.github.woxlo1.exsuperiordungeons.core.i18n.MessageService;
+import io.github.woxlo1.exsuperiordungeons.platform.detect.Platform;
+import io.github.woxlo1.exsuperiordungeons.platform.detect.PlatformDetector;
+import io.github.woxlo1.exsuperiordungeons.platform.paper.PaperScheduler;
+import io.github.woxlo1.exsuperiordungeons.platform.scheduler.Scheduler;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+
+/** Entry point. Wires configuration, platform detection and the scaffold services. */
+public final class ExSuperiorDungeonsPlugin extends JavaPlugin {
+
+    private MessageService messages;
+    private Scheduler scheduler;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        Platform platform = PlatformDetector.detect();
+        if (platform != Platform.PAPER) {
+            getLogger().severe("Folia and unknown platforms are not supported in v0.1.0. Disabling.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+
+        this.scheduler = new PaperScheduler(this);
+        this.messages = new MessageService(loadCatalogs(), configuredLocale());
+
+        PluginCommand command = getCommand("sdungeon");
+        if (command == null) {
+            getLogger().severe("Missing /sdungeon command definition in plugin.yml. Disabling.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        command.setExecutor(this::onCommand);
+        command.setTabCompleter((sender, cmd, alias, args) -> Collections.emptyList());
+        getLogger().info("ExSuperiorDungeons " + getDescription().getVersion() + " enabled on Paper.");
+    }
+
+    /** Returns the message service; available after a successful enable. */
+    public MessageService messages() {
+        return messages;
+    }
+
+    /** Returns the platform scheduler; available after a successful enable. */
+    public Scheduler scheduler() {
+        return scheduler;
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (messages == null) {
+            return false;
+        }
+        String locale = localeOf(sender);
+        String subcommand = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
+        switch (subcommand) {
+            case "help":
+                sender.sendMessage(messages.renderChat(MessageKeys.COMMAND_HELP, locale));
+                return true;
+            case "version":
+                sender.sendMessage(messages.renderChat(MessageKeys.COMMAND_VERSION, locale,
+                        Placeholder.unparsed("version", getDescription().getVersion())));
+                return true;
+            default:
+                sender.sendMessage(messages.renderChat(MessageKeys.COMMAND_UNKNOWN, locale,
+                        Placeholder.unparsed("input", subcommand)));
+                return true;
+        }
+    }
+
+    private String localeOf(CommandSender sender) {
+        if (sender instanceof Player) {
+            return ((Player) sender).locale().toLanguageTag();
+        }
+        return configuredLocale();
+    }
+
+    private String configuredLocale() {
+        return getConfig().getString("language.default", "en_US");
+    }
+
+    private Map<String, Map<String, String>> loadCatalogs() {
+        Map<String, Map<String, String>> catalogs = new HashMap<>();
+        for (String locale : new String[] {"en_US", "ja_JP"}) {
+            InputStream stream = getResource("lang/" + locale + ".yml");
+            if (stream == null) {
+                getLogger().warning("Missing bundled language file: " + locale);
+                continue;
+            }
+            try (Reader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+                YamlConfiguration yaml = YamlConfiguration.loadConfiguration(reader);
+                Map<String, String> catalog = new HashMap<>();
+                for (String key : yaml.getKeys(false)) {
+                    catalog.put(key, yaml.getString(key, ""));
+                }
+                catalogs.put(locale, catalog);
+            } catch (IOException e) {
+                getLogger().log(Level.WARNING, "Failed to read bundled language file: " + locale, e);
+            }
+        }
+        return catalogs;
+    }
+}

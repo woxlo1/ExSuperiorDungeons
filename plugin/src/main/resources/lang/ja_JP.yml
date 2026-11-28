@@ -1,0 +1,4 @@
+prefix: "<dark_gray>[<aqua>ExSD</aqua>]</dark_gray> "
+command.help: "<aqua>/sdungeon</aqua> help | version"
+command.version: "バージョン <version>"
+command.unknown: "不明なサブコマンド: <input>。/sdungeon help を使用してください。"

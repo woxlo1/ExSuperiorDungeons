@@ -48,12 +48,14 @@ already be written to be Folia-ready** (section 5). Retrofitting is the expensiv
    say so and ask. Behavior that differs between Paper and Folia must be verified for **both**.
 7. **Small, reviewable changes, committed in small pieces.** The agent commits little by little
    (see "Commit granularity" in section 10). Never make one big commit for a whole task or milestone.
-8. **The agent commits its own work, in small commits, and nothing beyond that.** Allowed git commands:
-   `git status`, `git diff`, `git log`, `git add <explicit paths>`, `git commit`, and `git init` (only when
-   the directory has no `.git`). **Forbidden:** `git push`, `git tag`, `git merge`, `git rebase`,
-   `git reset`, `git commit --amend`, `git stash`, `git clean`, `git checkout`/`git switch` to another
-   branch, branch creation or deletion, `git remote` or `git config` changes, force options, and
-   `--no-verify`. The owner pushes, tags, publishes releases, and manages branches. Details are in section 10.
+8. **The agent commits its own work in small commits and pushes it when authorized.** Allowed git
+   commands: `git status`, `git diff`, `git log`, `git add <explicit paths>`, `git commit`, `git init`
+   (only when the directory has no `.git`), `git push` to `origin`, `git remote -v`, and
+   `git remote add origin <url>` with a URL supplied by the owner. **Forbidden:** `git tag`,
+   `git merge`, `git rebase`, `git reset`, `git commit --amend`, `git stash`, `git clean`,
+   `git checkout`/`git switch` to another branch, branch creation or deletion, `git config` changes,
+   force options, and `--no-verify`. The owner still tags, publishes releases, and manages branches.
+   Details are in section 10.
 9. **Respect module boundaries.** The dependency rules in section 5.1 are enforced by the build and by
    architecture tests. Never weaken a rule to make code compile; move the code instead.
 10. **No NMS or server internals outside `compat-*` modules.** If an operation needs them, add it to a
@@ -422,8 +424,8 @@ task or milestone.
 
 ### How the agent commits
 
-- **The agent makes the commits itself**, as it finishes each logical unit. The owner reviews the history
-  and pushes.
+- **The agent makes the commits itself**, as it finishes each logical unit, and pushes to `origin` when
+  the owner authorizes it. The owner reviews the history.
 - **Before every commit:**
   1. Build and run the tests relevant to the change (the full `./gradlew build` before the last commit of a
      step or milestone). Never commit when they fail.
@@ -436,7 +438,8 @@ task or milestone.
 - **Identity:** use the identity already configured in git. If none is configured, stop and ask the owner.
   Never change git configuration.
 - **No repository yet:** if the directory has no `.git`, run `git init` once, then commit the first scaffold
-  in small commits. Do not add a remote; the owner connects the GitHub repository and pushes.
+  in small commits. Add an `origin` remote only with a URL supplied by the owner, then push only when
+  authorized.
 - **Branches:** commit on the current branch. If the current branch is `main` and a release already exists
   (see "Branches"), stop and ask the owner to create a work branch. Do not create or switch branches.
 - **Release preparation** (version bump, changelog entry for the release, release notes draft) is left
@@ -511,8 +514,7 @@ Summary of the rules:
 - No Bukkit/NMS in `core`, no scheduler calls outside `platform-*`, no NMS outside `compat-*`.
 - Threading rules in section 5.4 are respected (code is correct if tasks run concurrently on different threads).
 - The work is committed by the agent in small commits whose messages follow section 10, each one building on
-  its own, and the working tree is clean (release preparation excepted). Nothing was pushed, tagged, or
-  published.
+  its own, and the working tree is clean (release preparation excepted). Nothing was tagged or published.
 - Safety rules in section 8 are respected.
 - Documentation, compatibility matrix, and changelog updated when behavior or support changes.
 - No scope creep beyond the target version in `ROADMAP.md`.

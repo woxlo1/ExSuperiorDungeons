@@ -42,9 +42,14 @@ Versioning.
 - Flatten dotted YAML catalog keys when loading bundled language files. The
   previous `getKeys(false)` loader stored only parent keys, so every dotted
   command message failed at runtime.
+- Omit `uid.dat` and `session.lock` when copying a template world. Paper was
+  rejecting generated instances as duplicate worlds before this fix.
 
 ### Not verified
 
-- No running Paper or Folia server, in-game command, teleport, world copy,
-  startup sweep, or browser has exercised M1 behavior. Runtime compatibility
-  remains unclaimed; see `docs/TESTING.md` and `docs/COMPATIBILITY.md`.
+- Paper 1.20.4 owner evidence covers dungeon validation, one generated world,
+  the one-minute player return, unload halt and folder removal. CI smoke tests,
+  startup sweep, disconnect/crash cleanup, permission denial, malformed dungeon
+  output, Paper 1.18.2/26.3 and Folia remain unverified.
+- Runtime compatibility is still not claimed; see `docs/TESTING.md` and
+  `docs/COMPATIBILITY.md`.

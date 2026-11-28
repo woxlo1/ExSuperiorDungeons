@@ -35,7 +35,7 @@ Current automated coverage:
 The provider contract tests use an in-memory implementation. They do **not**
 exercise Paper world creation, teleport, or a running server.
 
-## Manual checklist (not yet run)
+## Manual checklist (partially run)
 
 Platform: Paper 1.20.4
 
@@ -45,6 +45,24 @@ container (it must contain `level.dat`) and create
 `id: example`, `display-name`, `template: template_world`, and a relative
 `spawn` block containing only `x`, `y`, `z`, `yaw` and `pitch`.
 
+### Paper 1.20.4 owner evidence (2026-11-28)
+
+Server: Paper `git-Paper-464` / 1.20.4. The owner ran the commands as an admin.
+
+- `admin validate` reported `[ExSD] Validated 1 dungeon file(s): no errors.`
+- `admin test-instance example` at 15:23:59 created `sdng_example_81aaa2ce`.
+  Paper logged `Preparing start region for dimension minecraft:sdng_example_81aaa2ce`
+  and `Time elapsed: 29 ms`.
+- At 15:24:59 Paper logged `Waiting 60s for chunk system to halt for world
+  'sdng_example_81aaa2ce'`, followed by `Halted chunk system for world
+  'sdng_example_81aaa2ce'`. The owner confirmed the player returned after one
+  minute.
+- An earlier run at 15:20:09 failed with a duplicate-world error caused by
+  copying `uid.dat`; after the fix, the 15:23:59 run had no such error.
+- The owner confirmed the generated folder was gone after teardown. The
+  attached screenshots could not be inspected by this agent; the confirmation
+  is owner-reported, not independently verified here.
+
 - [ ] Fresh install: plugin enables with no warning or error in the log.
 - [ ] `/sdungeon help`, `/sdng help`, `/sdungeon version`, and an unknown
       subcommand print the localized lines.
@@ -52,13 +70,17 @@ container (it must contain `level.dat`) and create
       `/sdungeon admin test-instance example` are refused with the localized
       permission message.
 - [ ] With `exsuperiordungeons.admin`, `admin validate all`, `admin validate
-      example`, and `admin validate example.yml` report no errors.
+      example`, and `admin validate example.yml` report no errors. One
+      `admin validate` run reported no errors; the three argument forms are
+      not individually confirmed.
 - [ ] A malformed dungeon file and a dungeon with `spawn.world` print the
       localized file, key path and machine code.
 - [ ] `admin test-instance example` teleports the player to the dungeon's
-      relative spawn and reports the generated world name.
-- [ ] After one minute the player is returned to the previous location, the
-      generated `sdng_` world is unloaded, and its folder is gone.
+      relative spawn and reports the generated world name. Owner confirmed
+      creation and a one-minute return; the chat line was not pasted.
+- [x] After one minute the player is returned to the previous location, the
+      generated `sdng_` world is unloaded, and its folder is gone. Owner
+      confirmed return and folder removal; Paper logged the unload halt.
 - [ ] Disconnecting before the timer still leaves no `sdng_` folder after
       restart.
 - [ ] Killing the server during a test instance and restarting removes the
@@ -91,9 +113,11 @@ Sources:
 - https://jd.papermc.io/paper/1.18.2/org/bukkit/Bukkit.html
 - https://jd.papermc.io/paper/1.18.2/org/bukkit/WorldCreator.html
 
-This is signature evidence only. Runtime behavior on Paper and Folia has not
-been smoke-tested. In particular, generated-world creation, teleport timing,
-and startup sweep against a real Paper server remain `NOT RUN`.
+Signature evidence is complete for the listed 1.18.2 APIs. Runtime behavior on
+Paper 1.20.4 is partially verified above: validation, one generated world,
+player return, unload halt and folder removal. Startup sweep, disconnect/crash
+cleanup, permission denial, malformed-dungeon output, Paper 1.18.2/26.3, and
+all Folia behavior remain `NOT RUN`.
 
 Later milestones add parties, stages, rewards, reload and exploit guards. This
 file must be extended when those features arrive.

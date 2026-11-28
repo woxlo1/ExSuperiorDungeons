@@ -16,7 +16,7 @@ Declared range (from `gradle.properties`):
 | 1.17 / 1.17.1 | 16 | No bundled MiniMessage | - | Unsupported (floor raised, ADR 0002) |
 | 1.18.2 | 17 | Planned | - | Not smoke-tested |
 | 1.19.4 | 17 | Planned | First Folia release; v0.2.0 | Not smoke-tested |
-| 1.20.4 | 21 | Planned | Planned in v0.2.0 | Initial dev target; not smoke-tested |
+| 1.20.4 | 21 | Planned | Planned in v0.2.0 | Partial owner evidence; not Supported |
 | 1.21.11 | 21 | Planned | Planned in v0.2.0 | Not smoke-tested |
 | 26.3 | 25 | Planned | Planned in v0.2.0 | Not smoke-tested |
 
@@ -32,7 +32,9 @@ until v0.2.0; see `ROADMAP.md`.
 M1 adds a Paper `WorldCopyProvider` that copies a template world asynchronously,
 loads it on the global thread, unloads it before cleanup, and sweeps leftover
 `sdng_` directories on startup. All of that compiles against the Paper 1.18.2
-API, but no running server has exercised it.
+API. One Paper 1.20.4 owner session has exercised validation, world creation,
+player return, unload halt and folder removal; see `docs/TESTING.md`. The
+startup sweep and the other rows are still unverified.
 
 The equivalent Folia behavior is **unverified**. `InstanceHandle` deliberately
 stores a world name, origin and bounds instead of a Bukkit `World` reference so
@@ -53,7 +55,10 @@ Open verification items:
 - Adventure 4.x-compiled code running against Adventure 5.2.0 on Paper 26.3.
 - Toolchain acquisition for Java 21/25 in CI and for local multi-version
   smoke tests.
-- Paper runtime evidence for world copy, teleport, teardown and startup sweep.
+- Paper startup-sweep evidence after a crash, plus disconnect cleanup and
+  permission/malformed-file paths on a running server.
+- Paper 1.18.2 and 26.3 smoke tests, including latest-server descriptor load.
 - Folia slot-provider behavior, which is out of scope until v0.2.0.
 
-No running server, CI smoke test, or browser has verified any row above.
+One Paper 1.20.4 owner session provides partial evidence, but no CI smoke test
+or browser has verified any row above. Nothing is `Supported` yet.

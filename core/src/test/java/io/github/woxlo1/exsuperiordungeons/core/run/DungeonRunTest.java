@@ -25,6 +25,7 @@ class DungeonRunTest {
 
         assertThrows(IllegalStateException.class, () -> run.start(START, false));
         assertEquals(RunState.OPEN, run.state());
+        assertEquals(Duration.ZERO, run.remaining(START));
 
         run.start(START, true);
         assertEquals(RunState.RUNNING, run.state());
@@ -63,6 +64,14 @@ class DungeonRunTest {
         assertEquals(Duration.ZERO, run.remaining(START.plusSeconds(5)));
         assertEquals(0f, run.progress(START.plusSeconds(5)));
         assertEquals(RunState.FAILED, run.state());
+    }
+
+    @Test
+    void progressDoesNotOverflowForVeryLargeTimeLimits() {
+        DungeonRun run = run(1, Duration.ofSeconds(Long.MAX_VALUE));
+        run.start(START, true);
+
+        assertEquals(1f, run.progress(START), 0.0001f);
     }
 
     @Test

@@ -109,10 +109,7 @@ public final class DungeonRun {
     public Duration remaining(Instant now) {
         Objects.requireNonNull(now, "now");
         synchronized (lock) {
-            if (startedAt == null) {
-                return timeLimit;
-            }
-            if (states.current() != RunState.RUNNING) {
+            if (states.current() != RunState.RUNNING || startedAt == null) {
                 return Duration.ZERO;
             }
             Duration elapsed = Duration.between(startedAt, now);
@@ -126,12 +123,16 @@ public final class DungeonRun {
 
     /** Returns boss-bar progress in the range 0..1. */
     public float progress(Instant now) {
-        long totalMillis = timeLimit.toMillis();
-        if (totalMillis <= 0) {
+        double totalSeconds = seconds(timeLimit);
+        if (totalSeconds <= 0d) {
             return 0f;
         }
-        float progress = (float) remaining(now).toMillis() / totalMillis;
-        return Math.max(0f, Math.min(1f, progress));
+        double progress = seconds(remaining(now)) / totalSeconds;
+        return (float) Math.max(0d, Math.min(1d, progress));
+    }
+
+    private static double seconds(Duration duration) {
+        return duration.getSeconds() + duration.getNano() / 1_000_000_000d;
     }
 
     /** Removes team lives and moves to FAILED when none remain. */

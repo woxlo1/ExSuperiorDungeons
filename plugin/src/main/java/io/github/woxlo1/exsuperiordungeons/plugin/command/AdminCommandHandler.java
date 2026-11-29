@@ -53,12 +53,12 @@ public final class AdminCommandHandler {
     /** Returns whether the command was handled. */
     public boolean onCommand(CommandSender sender, String[] args) {
         String locale = localeOf.apply(sender);
-        if (args.length < 2) {
-            send(sender, locale, MessageKeys.ADMIN_VALIDATE_USAGE);
-            return true;
-        }
         if (!sender.hasPermission(PERMISSION)) {
             send(sender, locale, MessageKeys.ADMIN_ONLY);
+            return true;
+        }
+        if (args.length < 2) {
+            send(sender, locale, MessageKeys.ADMIN_VALIDATE_USAGE);
             return true;
         }
         String action = args[1].toLowerCase(Locale.ROOT);
@@ -74,7 +74,10 @@ public final class AdminCommandHandler {
     }
 
     /** Returns tab suggestions for the admin subcommands and their arguments. */
-    public List<String> tabComplete(String[] args) {
+    public List<String> tabComplete(CommandSender sender, String[] args) {
+        if (!sender.hasPermission(PERMISSION)) {
+            return List.of();
+        }
         if (args.length == 2) {
             return List.of("validate", "test-instance").stream()
                     .filter(value -> value.startsWith(args[1].toLowerCase(Locale.ROOT)))

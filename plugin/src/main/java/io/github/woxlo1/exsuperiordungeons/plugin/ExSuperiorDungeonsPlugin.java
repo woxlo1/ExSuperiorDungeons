@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -86,12 +87,12 @@ public final class ExSuperiorDungeonsPlugin extends JavaPlugin {
         });
         command.setTabCompleter((sender, cmd, alias, args) -> {
             if (args.length > 0 && "admin".equalsIgnoreCase(args[0])) {
-                return adminCommands.tabComplete(args);
+                return adminCommands.tabComplete(sender, args);
             }
             if (args.length > 0 && gameCommands.handles(args[0])) {
                 return gameCommands.tabComplete(args);
             }
-            return completeRoot(args);
+            return completeRoot(sender, args);
         });
         scheduler.runGlobalLater(instances::sweep, 20L);
         getLogger().info("ExSuperiorDungeons " + getDescription().getVersion() + " enabled on Paper.");
@@ -114,6 +115,16 @@ public final class ExSuperiorDungeonsPlugin extends JavaPlugin {
         }
         String locale = localeOf(sender);
         String subcommand = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
+        String permission = switch (subcommand) {
+            case "help" -> "exsuperiordungeons.command.help";
+            case "version" -> "exsuperiordungeons.command.version";
+            default -> null;
+        };
+        if (permission != null && !sender.hasPermission(permission)) {
+            sender.sendMessage(messages.renderChat(MessageKeys.COMMAND_NO_PERMISSION, locale,
+                    Placeholder.unparsed("permission", permission)));
+            return true;
+        }
         switch (subcommand) {
             case "help":
                 sender.sendMessage(messages.renderChat(MessageKeys.COMMAND_HELP, locale));
@@ -129,13 +140,17 @@ public final class ExSuperiorDungeonsPlugin extends JavaPlugin {
         }
     }
 
-    private List<String> completeRoot(String[] args) {
+    private List<String> completeRoot(CommandSender sender, String[] args) {
         if (args.length != 1) {
             return Collections.emptyList();
         }
         String prefix = args[0].toLowerCase(Locale.ROOT);
-        return List.of("help", "version", "admin", "open", "join", "leave", "ready",
-                "start", "exit", "party").stream()
+        List<String> values = new ArrayList<>(List.of("help", "version"));
+        if (sender.hasPermission("exsuperiordungeons.admin")) {
+            values.add("admin");
+        }
+        values.addAll(List.of("open", "join", "leave", "ready", "start", "exit", "party"));
+        return values.stream()
                 .filter(value -> value.startsWith(prefix))
                 .toList();
     }

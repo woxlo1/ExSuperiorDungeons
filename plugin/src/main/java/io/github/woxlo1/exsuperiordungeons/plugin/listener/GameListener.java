@@ -5,6 +5,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 
 import io.github.woxlo1.exsuperiordungeons.plugin.game.GameService;
 
@@ -33,5 +34,11 @@ public final class GameListener implements Listener {
     @EventHandler
     public void onDeath(PlayerDeathEvent event) {
         game.onDeath(event.getEntity());
+    }
+
+    /** Sends a surviving member back to the instance, or a failed run member home. */
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent event) {
+        game.onRespawn(event.getPlayer(), event);
     }
 }

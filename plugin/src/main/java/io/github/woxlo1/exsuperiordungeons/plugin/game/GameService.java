@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
@@ -23,6 +24,7 @@ import org.bukkit.entity.Item;
 import org.bukkit.entity.Monster;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
+import org.bukkit.event.player.PlayerRespawnEvent;
 
 import io.github.woxlo1.exsuperiordungeons.core.dungeon.DungeonDefinition;
 import io.github.woxlo1.exsuperiordungeons.core.i18n.MessageKeys;
@@ -32,6 +34,7 @@ import io.github.woxlo1.exsuperiordungeons.core.party.Party;
 import io.github.woxlo1.exsuperiordungeons.core.party.PartyError;
 import io.github.woxlo1.exsuperiordungeons.core.party.PartyException;
 import io.github.woxlo1.exsuperiordungeons.core.run.DungeonRun;
+import io.github.woxlo1.exsuperiordungeons.core.run.RunState;
 import io.github.woxlo1.exsuperiordungeons.platform.instance.InstanceHandle;
 import io.github.woxlo1.exsuperiordungeons.platform.instance.InstanceProvider;
 import io.github.woxlo1.exsuperiordungeons.platform.scheduler.Scheduler;
@@ -143,6 +146,8 @@ public final class GameService {
             return;
         }
         partyByPlayer.put(playerId, party.joinCode());
+        cancelReadyTimeout(party.joinCode());
+        scheduleReadyTimeout(party);
         broadcast(party, MessageKeys.PARTY_JOINED,
                 Placeholder.unparsed("player", player.getName()),
                 Placeholder.unparsed("count", Integer.toString(party.size())));
@@ -151,7 +156,11 @@ public final class GameService {
     /** Leaves a pre-run party. During a run this delegates to {@code exit}. */
     public void leave(CommandSender sender) {
         String locale = localeOf.apply(sender);
-        Player player = requirePlayer(sender, PERM_LEAVE, locale);
+        String current = sender instanceof Player senderPlayer
+                ? partyByPlayer.get(senderPlayer.getUniqueId()) : null;
+        String permission = current != null && runs.containsKey(current)
+                ? PERM_EXIT : PERM_LEAVE;
+        Player player = requirePlayer(sender, permission, locale);
         if (player == null) {
             return;
         }
@@ -178,6 +187,10 @@ public final class GameService {
             return;
         }
         partyByPlayer.remove(playerId, code);
+        if (!party.isEmpty()) {
+            cancelReadyTimeout(code);
+            scheduleReadyTimeout(party);
+        }
         broadcast(party, MessageKeys.PARTY_LEFT,
                 Placeholder.unparsed("player", player.getName()),
                 Placeholder.unparsed("count", Integer.toString(party.size())));
@@ -263,12 +276,6 @@ public final class GameService {
                     Placeholder.unparsed("id", party.dungeonId()));
             return;
         }
-        try {
-            party.markStarted(playerId);
-        } catch (PartyException e) {
-            partyError(sender, locale, e.error());
-            return;
-        }
         Map<UUID, Location> previous = new HashMap<>();
         for (UUID memberId : party.snapshot().members().stream()
                 .map(Party.Member::uuid)
@@ -279,10 +286,20 @@ public final class GameService {
             }
         }
         RunEntry entry = new RunEntry(code, party, dungeon, previous);
+        if (runs.putIfAbsent(code, entry) != null) {
+            partyError(sender, locale, PartyError.RUN_ALREADY_STARTED);
+            return;
+        }
+        try {
+            party.markStarted(playerId);
+        } catch (PartyException e) {
+            runs.remove(code, entry);
+            partyError(sender, locale, e.error());
+            return;
+        }
         for (UUID memberId : entry.members) {
             runByPlayer.put(memberId, code);
         }
-        runs.put(code, entry);
         cancelReadyTimeout(code);
         broadcast(party, MessageKeys.PARTY_STARTING,
                 Placeholder.unparsed("dungeon", dungeon.displayName()));
@@ -388,15 +405,41 @@ public final class GameService {
         if (entry == null) {
             return;
         }
-        scheduleForPlayer(player, () -> {
-            boolean failed = entry.run.loseLives(1);
-            broadcast(entry, MessageKeys.RUN_LIVES,
-                    Placeholder.unparsed("lives", Integer.toString(entry.run.lives())));
-            if (failed) {
-                broadcast(entry, MessageKeys.RUN_FAILED);
-                finishRun(entry);
-            }
-        });
+        String instanceWorld = entry.handle == null ? null : entry.handle.worldName();
+        if (instanceWorld == null || !instanceWorld.equals(player.getWorld().getName())
+                || !isRunActive(entry.run)) {
+            return;
+        }
+        boolean failed = entry.run.loseLives(1);
+        broadcast(entry, MessageKeys.RUN_LIVES,
+                Placeholder.unparsed("lives", Integer.toString(entry.run.lives())));
+        if (failed) {
+            broadcast(entry, MessageKeys.RUN_FAILED);
+            finishRun(entry, playerId);
+        }
+    }
+
+    /** Routes a respawn to the active instance or to the saved return location. */
+    public void onRespawn(Player player, PlayerRespawnEvent event) {
+        UUID playerId = player.getUniqueId();
+        String code = runByPlayer.get(playerId);
+        RunEntry entry = code == null ? null : runs.get(code);
+        Location spawn = entry == null || !entry.members.contains(playerId) ? null : entry.spawn;
+        if (spawn != null && isRunActive(entry.run)) {
+            event.setRespawnLocation(spawn.clone());
+            pendingReturns.remove(playerId);
+            return;
+        }
+        Location home = pendingReturns.get(playerId);
+        if (home != null) {
+            event.setRespawnLocation(home.clone());
+            pendingReturns.remove(playerId);
+        }
+    }
+
+    private static boolean isRunActive(DungeonRun run) {
+        RunState state = run.state();
+        return state == RunState.STARTING || state == RunState.RUNNING;
     }
 
     /** Sends a usage line through the same player-context gate as other messages. */
@@ -446,6 +489,16 @@ public final class GameService {
         Location spawn = destination.toLocation(world);
         entry.spawn = spawn.clone();
 
+        try {
+            entry.run.start(Instant.now(), true);
+        } catch (IllegalStateException e) {
+            plugin.getLogger().log(Level.WARNING,
+                    "Could not start dungeon run " + entry.code, e);
+            sendRunMembers(entry, MessageKeys.RUN_FAILED);
+            finishRun(entry);
+            return;
+        }
+
         Instant now = Instant.now();
         for (UUID memberId : List.copyOf(entry.members)) {
             Player member = plugin.getServer().getPlayer(memberId);
@@ -479,6 +532,11 @@ public final class GameService {
                     }
                     scheduleForPlayer(player, () -> {
                         UUID playerId = player.getUniqueId();
+                        if (runs.get(entry.code) != entry
+                                || !entry.members.contains(playerId)
+                                || !isRunActive(entry.run)) {
+                            return;
+                        }
                         RunBar previous = entry.bars.stream()
                                 .filter(bar -> bar.playerId().equals(playerId))
                                 .findFirst()
@@ -492,24 +550,42 @@ public final class GameService {
                         entry.bars.add(bar);
                         bar.show();
                         send(player, localeOf.apply(player), MessageKeys.RUN_STARTED,
-                                Placeholder.unparsed("world", entry.dungeon.template()));
+                                Placeholder.unparsed("world", entry.handle.worldName()));
                     });
                 }));
     }
 
-    private void teleportHome(Player player, Location destination) {
+    private CompletableFuture<Boolean> teleportHome(Player player, Location destination) {
+        if (player == null || !player.isOnline()) {
+            return CompletableFuture.completedFuture(false);
+        }
         UUID playerId = player.getUniqueId();
-        scheduleForPlayer(player, () -> teleports.teleport(player, destination.clone())
-                .whenComplete((ok, error) -> {
-                    if (error != null) {
-                        plugin.getLogger().log(Level.WARNING,
-                                "Could not return dungeon player " + player.getName(), error);
-                    }
-                    if (Boolean.TRUE.equals(ok)) {
-                        pendingReturns.remove(playerId);
-                        send(player, localeOf.apply(player), MessageKeys.RUN_MEMBER_RETURNED);
-                    }
-                }));
+        CompletableFuture<Boolean> result = new CompletableFuture<>();
+        try {
+            scheduler.runFor(player, () -> teleports.teleport(player, destination.clone())
+                    .whenComplete((ok, error) -> {
+                        try {
+                            if (error != null) {
+                                plugin.getLogger().log(Level.WARNING,
+                                        "Could not return dungeon player " + player.getName(), error);
+                            } else if (!Boolean.TRUE.equals(ok)) {
+                                plugin.getLogger().warning(
+                                        "Could not return dungeon player " + player.getName());
+                            }
+                            if (Boolean.TRUE.equals(ok)) {
+                                pendingReturns.remove(playerId);
+                                send(player, localeOf.apply(player), MessageKeys.RUN_MEMBER_RETURNED);
+                            }
+                        } finally {
+                            result.complete(Boolean.TRUE.equals(ok));
+                        }
+                    }), () -> !player.isOnline());
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(Level.WARNING,
+                    "Could not schedule a return task for " + player.getName(), e);
+            result.complete(false);
+        }
+        return result;
     }
 
     private void startTimer(RunEntry entry) {
@@ -578,8 +654,11 @@ public final class GameService {
         }
         Location previous = entry.previous.remove(playerId);
         if (previous != null) {
-            if (immediate && player != null && player.isOnline()) {
-                teleportHome(player, previous);
+            boolean defer = player != null && player.isDead();
+            if (immediate && !defer && player != null && player.isOnline()) {
+                CompletableFuture<Boolean> returning = teleportHome(player, previous);
+                entry.returns.add(returning);
+                returning.whenComplete((ok, error) -> entry.returns.remove(returning));
             } else {
                 pendingReturns.put(playerId, previous);
             }
@@ -590,6 +669,10 @@ public final class GameService {
     }
 
     private void finishRun(RunEntry entry) {
+        finishRun(entry, null);
+    }
+
+    private void finishRun(RunEntry entry, UUID deferReturnFor) {
         if (!entry.run.beginCleanup()) {
             return;
         }
@@ -604,23 +687,50 @@ public final class GameService {
             }
         }
         entry.bars.clear();
+        List<CompletableFuture<Boolean>> waits = new ArrayList<>(entry.returns);
         for (UUID playerId : List.copyOf(entry.members)) {
             runByPlayer.remove(playerId, entry.code);
             Location previous = entry.previous.get(playerId);
             if (previous != null) {
                 pendingReturns.put(playerId, previous);
                 Player player = plugin.getServer().getPlayer(playerId);
-                if (player != null && player.isOnline()) {
-                    teleportHome(player, previous);
+                boolean defer = playerId.equals(deferReturnFor)
+                        || player != null && player.isDead();
+                if (!defer && player != null && player.isOnline()) {
+                    CompletableFuture<Boolean> returning = teleportHome(player, previous);
+                    waits.add(returning);
+                    returning.whenComplete((ok, error) -> waits.remove(returning));
                 }
             }
         }
         entry.members.clear();
         closeParty(entry.code);
-        clearEntitiesAndTeardown(entry);
+        clearEntitiesAndTeardown(entry, waits);
     }
 
     private void clearEntitiesAndTeardown(RunEntry entry) {
+        clearEntitiesAndTeardown(entry, List.of());
+    }
+
+    private void clearEntitiesAndTeardown(RunEntry entry,
+            List<CompletableFuture<Boolean>> waits) {
+        if (waits.isEmpty()) {
+            clearEntitiesNow(entry);
+            return;
+        }
+        CompletableFuture.allOf(waits.toArray(new CompletableFuture<?>[0]))
+                .whenComplete((ignored, error) -> {
+                    try {
+                        scheduler.runGlobal(() -> clearEntitiesNow(entry));
+                    } catch (RuntimeException e) {
+                        plugin.getLogger().log(Level.WARNING,
+                                "Could not schedule dungeon cleanup for " + entry.code, e);
+                        closeRunState(entry);
+                    }
+                });
+    }
+
+    private void clearEntitiesNow(RunEntry entry) {
         InstanceHandle handle = entry.handle;
         if (handle == null) {
             closeRunState(entry);
@@ -798,6 +908,7 @@ public final class GameService {
         final Set<UUID> members = ConcurrentHashMap.newKeySet();
         final Map<UUID, Location> previous = new ConcurrentHashMap<>();
         final List<RunBar> bars = new CopyOnWriteArrayList<>();
+        final List<CompletableFuture<Boolean>> returns = new CopyOnWriteArrayList<>();
         volatile InstanceHandle handle;
         volatile TaskHandle timer;
         volatile Location spawn;

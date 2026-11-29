@@ -44,8 +44,9 @@ Versioning.
 
 - Version floor set to Paper 1.18.2 (from the provisional 1.17) because
   Paper 1.17.1 does not bundle MiniMessage.
-- `/sdungeon help` now includes the admin subcommands and the M2 party/run
-  commands.
+- `/sdungeon help` now uses grouped bullet sections, one command per line, and
+  `<required>` / `[optional]` notation. The admin section is shown only to
+  senders with `exsuperiordungeons.admin`.
 - `OPEN -> CLEANUP` is now an allowed state transition so failed instance
   creation can still tear down.
 
@@ -58,6 +59,19 @@ Versioning.
   command message failed at runtime.
 - Omit `uid.dat` and `session.lock` when copying a template world. Paper was
   rejecting generated instances as duplicate worlds before this fix.
+- Start the run state machine after the instance is created, so team lives,
+  the time limit, reconnect grace and boss-bar progress can actually advance.
+- Route player respawns to the active instance or the saved return location,
+  and spend a team life only for a death inside the active instance.
+- Wait for return teleports before clearing entities and tearing down an
+  instance, and ignore late teleport callbacks from members who already left.
+- Reset the party ready timeout when membership changes and reject duplicate
+  concurrent run starts.
+- Enforce admin permission before usage output or tab suggestions, enforce the
+  declared `help`/`version` permissions, and use the generated instance name in
+  `run.started`.
+- Resolve the chat prefix from the player's locale instead of always using
+  `en_US`, and clamp boss-bar progress without overflowing very large limits.
 
 ### Not verified
 
@@ -65,8 +79,15 @@ Versioning.
   the one-minute player return, unload halt and folder removal. CI smoke tests,
   startup sweep, disconnect/crash cleanup, permission denial, malformed dungeon
   output, Paper 1.18.2/26.3 and Folia remain unverified.
-- M2 has build and server-free test evidence only. No running server, Paper
-  instance, in-game command, boss bar render, reconnect, timeout or cleanup was
-  exercised, and Folia remains unsupported at runtime.
+- M2 has build and server-free test evidence only. A 2026-11-29 owner run found
+  the missing state-machine start, overworld respawn, static boss bar and
+  lingering world; those fixes have not been re-verified on a running server.
+  No in-game command after the fixes, boss bar render, reconnect, timeout or
+  cleanup was exercised, and Folia remains unsupported at runtime. The grouped
+  help output was rendered only in tests; no player or console viewed it in
+  game, and the Japanese wording is an AI-assisted draft.
+- Static review found unfixed world-sweep/creation races, an unload-result
+  cleanup race, main-thread filesystem I/O, and dungeon parser numeric/key
+  handling gaps; see `docs/TESTING.md`.
 - Runtime compatibility is still not claimed; see `docs/TESTING.md` and
   `docs/COMPATIBILITY.md`.

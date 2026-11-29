@@ -33,6 +33,9 @@ Current automated coverage:
 - `plugin/game`: pure boss-bar remaining-time formatting.
 - `plugin/i18n`: key parity between code, `en_US.yml` and `ja_JP.yml`, plus
   runtime flattening of dotted keys into the shape `MessageService` looks up.
+  The help test renders the real catalogs, checks that required arguments are
+  visible after MiniMessage parsing, and checks that the admin section is
+  absent when its component placeholder is empty.
 - `plugin/arch`: module dependency rules.
 
 The provider contract tests use an in-memory implementation. They do **not**
@@ -103,8 +106,9 @@ Platform: Paper 26.3
 
 ## M2 manual checklist (all NOT RUN)
 
-Parties and run lifecycle have build and server-free test evidence only. No M2
-behavior has been exercised on a running Paper server.
+Parties and run lifecycle have build and server-free test evidence only. The
+2026-11-29 owner run below found runtime defects; the 2026-11-29 fixes have
+not been re-exercised on a running Paper server.
 
 - [ ] `/sdungeon open example` creates a party, prints a six-character code,
       and `/sdungeon party info` shows leader, size and ready count.
@@ -136,6 +140,43 @@ behavior has been exercised on a running Paper server.
       folder after restart.
 - [ ] Console/player permission denials use the localized `command.no-permission`
       line and no run or party is created.
+
+### Paper 1.20.4 owner evidence (2026-11-29, pre-fix)
+
+The owner reported that `/sdng start` created a generated world but a member
+death respawned in the overworld, team lives did not decrease, the boss bar did
+not decrease, and the `sdng_` folder was still present after more than one
+minute. The owner used two `/kill` commands and no `/sdungeon exit`.
+
+Code inspection explains these observations: `GameService.start()` created the
+run in `OPEN` but never called `DungeonRun.start()`, so `loseLives()`,
+`expireTimeout()` and `remaining()` could not advance. Cleanup therefore only
+ran through an explicit exit or a creation failure. Two deaths are also not
+enough to fail a default dungeon (`run.lives` defaults to 3). This evidence is
+from the broken build; none of the fixes below has been re-verified on a server.
+
+## Known issues found by static review (2026-11-29, NOT FIXED)
+
+These findings are based on code inspection only. No Paper or Folia server,
+integration test, or E2E run exercised them.
+
+- `WorldCopyProvider.sweep()` has no in-flight registry shared with
+  `create()`, so a startup sweep can delete a directory that is still being
+  copied or has just been loaded.
+- `loadWorld()` ignores the boolean result of `Bukkit.unloadWorld()` and then
+  deletes the copied directory, which can remove files from a still-loaded
+  world.
+- `loadWorld()` calls `Path.toRealPath()` on Paper's global thread, violating
+  the no-file-I/O-on-server-thread rule.
+- `DungeonParser` narrows YAML numbers with `intValue()`/`longValue()`, so
+  fractional or oversized `schema-version` and run-limit values can be
+  silently accepted instead of rejected.
+- A non-string YAML map key in `spawn`, `party` or `run` throws
+  `ClassCastException` instead of returning an actionable validation error.
+- Root tab completion still offers game subcommands to players without their
+  specific permissions, although `admin` is now filtered.
+- `/sdungeon ready` cannot clear readiness even though the permission
+  description says "toggling".
 
 ## API evidence for M1
 
@@ -171,14 +212,56 @@ the official Javadoc on 2026-11-28:
 - `BossBar#name(Component)` and `BossBar#progress(float)`.
 - `Audience#showBossBar(BossBar)` and `Audience#hideBossBar(BossBar)`.
 
+The respawn routing added after the 2026-11-29 owner report uses these Paper
+1.18.2 signatures, checked against the official Javadoc on 2026-11-29:
+
+- `PlayerRespawnEvent#setRespawnLocation(Location)`.
+- `Entity#isDead()`.
+
 Sources:
 
 - https://jd.advntr.dev/api/4.11.0/net/kyori/adventure/bossbar/BossBar.html
 - https://jd.advntr.dev/api/4.11.0/net/kyori/adventure/bossbar/BossBar.Color.html
 - https://jd.advntr.dev/api/4.11.0/net/kyori/adventure/bossbar/BossBar.Overlay.html
 - https://jd.advntr.dev/api/4.11.0/net/kyori/adventure/audience/Audience.html
+- https://jd.papermc.io/paper/1.18.2/org/bukkit/event/player/PlayerRespawnEvent.html
+- https://jd.papermc.io/paper/1.18.2/org/bukkit/entity/Entity.html
 
-Signature evidence is complete; no boss bar was rendered on a running server.
+Signature evidence is complete; no boss bar or respawn override was rendered on
+a running server after these fixes.
+
+## Command help format references (2026-11-29)
+
+Observed in official documentation and source:
+
+- EssentialsX stores usage and description separately per command
+  (`...CommandUsage` / `...CommandDescription`) and renders
+  `helpLine=<primary>/{0}<reset>: {1}`. Required arguments use `<arg>` and
+  optional arguments use `[arg]`.
+- LuckPerms lists only commands the sender can use, groups commands by purpose,
+  and documents `[optional]` and `<required>` argument notation.
+- Adventure MiniMessage documents escaping a literal `<` with a leading
+  backslash in plain text. `Placeholder.component(String, ComponentLike)`
+  inserts an auto-closing component and is available since 4.10.0.
+
+DeployMC-style bullet sections were not adopted here; this repository uses
+grouped headings, one command per line, `/sdungeon <command>` usage followed by
+a short description, and a permission-gated admin section.
+
+Sources:
+
+- https://essentialsx.net/commands
+- https://github.com/EssentialsX/Essentials/blob/2.x/Essentials/src/main/resources/messages.properties
+- https://luckperms.net/wiki/Command-Usage
+- https://github.com/LuckPerms/LuckPerms/wiki/Command-Usage%3A-General
+- https://docs.papermc.io/adventure/minimessage/format/
+- https://jd.advntr.dev/text-minimessage/4.11.0/net/kyori/adventure/text/minimessage/tag/resolver/Placeholder.html
+
+Local evidence: `.\gradlew.bat build --console=plain` reported
+`BUILD SUCCESSFUL in 20s` after the help change, and `git diff --check` produced
+no whitespace errors. The help output was rendered through the real catalogs in
+`CatalogLoaderTest`; no player, console, browser, E2E run, or in-game command
+viewed it. Japanese wording is an AI-assisted draft requiring owner review.
 
 Later milestones add stages, rewards, reload and exploit guards. This file
 must be extended when those features arrive.

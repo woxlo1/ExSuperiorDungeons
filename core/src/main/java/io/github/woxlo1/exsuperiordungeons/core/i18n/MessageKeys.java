@@ -5,6 +5,8 @@ public final class MessageKeys {
 
     public static final String PREFIX = "prefix";
     public static final String COMMAND_HELP = "command.help";
+    public static final String COMMAND_HELP_PLAYER = "command.help-player";
+    public static final String COMMAND_HELP_ADMIN = "command.help-admin";
     public static final String COMMAND_VERSION = "command.version";
     public static final String COMMAND_UNKNOWN = "command.unknown";
 

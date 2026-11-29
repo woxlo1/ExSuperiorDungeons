@@ -66,6 +66,28 @@ class MessageServiceTest {
     }
 
     @Test
+    void permissionSegmentsCanBeComposedAsComponents() {
+        Map<String, String> en = new HashMap<>();
+        en.put(MessageKeys.PREFIX, PREFIX);
+        en.put(MessageKeys.COMMAND_HELP, "Main<newline><player><admin>");
+        en.put(MessageKeys.COMMAND_HELP_PLAYER, "Player");
+        en.put(MessageKeys.COMMAND_HELP_ADMIN, "<newline>Admin");
+        Map<String, Map<String, String>> catalogs = new HashMap<>();
+        catalogs.put("en_US", en);
+
+        MessageService service = new MessageService(catalogs, "en_US");
+        Component player = service.render(MessageKeys.COMMAND_HELP_PLAYER, "en_US");
+        Component admin = service.render(MessageKeys.COMMAND_HELP_ADMIN, "en_US");
+
+        assertEquals("Main\nPlayer", plain(service.render(MessageKeys.COMMAND_HELP, "en_US",
+                Placeholder.component("player", player),
+                Placeholder.component("admin", Component.empty()))));
+        assertEquals("Main\nPlayer\nAdmin", plain(service.render(MessageKeys.COMMAND_HELP, "en_US",
+                Placeholder.component("player", player),
+                Placeholder.component("admin", admin))));
+    }
+
+    @Test
     void missingKeyFailsClosed() {
         MessageService service = service();
         assertThrows(IllegalArgumentException.class, () -> service.render("does.not.exist", "en_US"));

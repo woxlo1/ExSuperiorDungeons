@@ -1,5 +1,7 @@
 prefix: "<dark_gray>[<aqua>ExSD</aqua>]</dark_gray> "
-command.help: "<aqua>/sdungeon</aqua> help | version | open <dungeon> | join <code> | leave | ready | start | exit | party info|cancel | admin validate [id|file|all] | admin test-instance [id]"
+command.help: "<gold><bold>ExSuperiorDungeons</bold></gold><newline><dark_gray>コマンド（\\<必須> / [任意]）</dark_gray><newline><player_commands><admin_commands>"
+command.help-player: "<yellow>一般</yellow><newline><aqua> ・/sdungeon help</aqua> <dark_gray>- このヘルプを表示</dark_gray><newline><aqua> ・/sdungeon version</aqua> <dark_gray>- プラグインのバージョンを表示</dark_gray><newline><yellow>パーティ</yellow><newline><aqua> ・/sdungeon open \\<dungeon></aqua> <dark_gray>- パーティを作成</dark_gray><newline><aqua> ・/sdungeon join \\<code></aqua> <dark_gray>- コードで参加</dark_gray><newline><aqua> ・/sdungeon leave</aqua> <dark_gray>- パーティから退出</dark_gray><newline><aqua> ・/sdungeon party info</aqua> <dark_gray>- パーティの状態を表示</dark_gray><newline><yellow>実行</yellow><newline><aqua> ・/sdungeon ready</aqua> <dark_gray>- 準備完了を宣言</dark_gray><newline><aqua> ・/sdungeon start</aqua> <dark_gray>- 実行を開始（リーダーのみ）</dark_gray><newline><aqua> ・/sdungeon exit</aqua> <dark_gray>- 実行中のダンジョンから退出</dark_gray>"
+command.help-admin: "<newline><yellow>管理者</yellow><newline><red> ・/sdungeon admin validate [id|file|all]</red> <dark_gray>- ダンジョン設定を検証</dark_gray><newline><red> ・/sdungeon admin test-instance \\<id></red> <dark_gray>- 一時インスタンスを作成</dark_gray>"
 command.version: "バージョン <version>"
 command.unknown: "不明なサブコマンド: <input>。/sdungeon help を使用してください。"
 command.no-permission: "<permission> 権限が必要です。"

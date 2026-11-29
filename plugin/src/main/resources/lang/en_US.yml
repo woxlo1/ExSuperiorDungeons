@@ -1,5 +1,7 @@
 prefix: "<dark_gray>[<aqua>ExSD</aqua>]</dark_gray> "
-command.help: "<aqua>/sdungeon</aqua> help | version | open <dungeon> | join <code> | leave | ready | start | exit | party info|cancel | admin validate [id|file|all] | admin test-instance [id]"
+command.help: "<gold><bold>ExSuperiorDungeons</bold></gold><newline><dark_gray>Commands (\\<required> / [optional])</dark_gray><newline><player_commands><admin_commands>"
+command.help-player: "<yellow>General</yellow><newline><aqua> • /sdungeon help</aqua> <dark_gray>- Show this help</dark_gray><newline><aqua> • /sdungeon version</aqua> <dark_gray>- Show the plugin version</dark_gray><newline><yellow>Party</yellow><newline><aqua> • /sdungeon open \\<dungeon></aqua> <dark_gray>- Create a party</dark_gray><newline><aqua> • /sdungeon join \\<code></aqua> <dark_gray>- Join with a code</dark_gray><newline><aqua> • /sdungeon leave</aqua> <dark_gray>- Leave the party</dark_gray><newline><aqua> • /sdungeon party info</aqua> <dark_gray>- Show party status</dark_gray><newline><yellow>Run</yellow><newline><aqua> • /sdungeon ready</aqua> <dark_gray>- Mark yourself ready</dark_gray><newline><aqua> • /sdungeon start</aqua> <dark_gray>- Start the run (leader only)</dark_gray><newline><aqua> • /sdungeon exit</aqua> <dark_gray>- Leave the active run</dark_gray>"
+command.help-admin: "<newline><yellow>Admin</yellow><newline><red> • /sdungeon admin validate [id|file|all]</red> <dark_gray>- Validate dungeon files</dark_gray><newline><red> • /sdungeon admin test-instance \\<id></red> <dark_gray>- Create a temporary instance</dark_gray>"
 command.version: "Version <version>"
 command.unknown: "Unknown subcommand: <input>. Use /sdungeon help."
 command.no-permission: "You need the <permission> permission."

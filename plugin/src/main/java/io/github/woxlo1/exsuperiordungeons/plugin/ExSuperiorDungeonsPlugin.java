@@ -36,6 +36,7 @@ import io.github.woxlo1.exsuperiordungeons.plugin.dungeon.DungeonFileLoader;
 import io.github.woxlo1.exsuperiordungeons.plugin.game.GameService;
 import io.github.woxlo1.exsuperiordungeons.plugin.i18n.CatalogLoader;
 import io.github.woxlo1.exsuperiordungeons.plugin.listener.GameListener;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 /** Entry point. Wires configuration, platform detection and the scaffold services. */
@@ -126,9 +127,16 @@ public final class ExSuperiorDungeonsPlugin extends JavaPlugin {
             return true;
         }
         switch (subcommand) {
-            case "help":
-                sender.sendMessage(messages.renderChat(MessageKeys.COMMAND_HELP, locale));
+            case "help": {
+                Component playerCommands = messages.render(MessageKeys.COMMAND_HELP_PLAYER, locale);
+                Component adminCommands = sender.hasPermission("exsuperiordungeons.admin")
+                        ? messages.render(MessageKeys.COMMAND_HELP_ADMIN, locale)
+                        : Component.empty();
+                sender.sendMessage(messages.renderChat(MessageKeys.COMMAND_HELP, locale,
+                        Placeholder.component("player_commands", playerCommands),
+                        Placeholder.component("admin_commands", adminCommands)));
                 return true;
+            }
             case "version":
                 sender.sendMessage(messages.renderChat(MessageKeys.COMMAND_VERSION, locale,
                         Placeholder.unparsed("version", getDescription().getVersion())));

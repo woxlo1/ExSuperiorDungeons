@@ -29,6 +29,23 @@ class MessageServiceTest {
     }
 
     @Test
+    void chatMessagesUseTheResolvedLocalePrefix() {
+        Map<String, String> en = new HashMap<>();
+        en.put(MessageKeys.PREFIX, PREFIX);
+        en.put(MessageKeys.COMMAND_HELP, "Hello");
+        Map<String, String> ja = new HashMap<>();
+        ja.put(MessageKeys.PREFIX, "[JP] ");
+        ja.put(MessageKeys.COMMAND_HELP, "こんにちは");
+        Map<String, Map<String, String>> catalogs = new HashMap<>();
+        catalogs.put("en_US", en);
+        catalogs.put("ja_JP", ja);
+
+        MessageService service = new MessageService(catalogs, "en_US");
+        assertEquals("[JP] こんにちは",
+                plain(service.renderChat(MessageKeys.COMMAND_HELP, "ja-JP")));
+    }
+
+    @Test
     void usesPlayerLocaleWhenAvailable() {
         MessageService service = service();
         assertEquals("こんにちは", plain(service.render(MessageKeys.COMMAND_HELP, "ja-JP")));

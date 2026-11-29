@@ -39,7 +39,7 @@ public final class MessageService {
 
     /** Renders a chat message with the configured prefix. */
     public Component renderChat(String key, String playerLocale, TagResolver... resolvers) {
-        String prefix = lookup(LocaleResolver.FALLBACK, MessageKeys.PREFIX);
+        String prefix = template(MessageKeys.PREFIX, playerLocale);
         return miniMessage.deserialize(prefix + template(key, playerLocale), resolvers);
     }
 
@@ -54,13 +54,5 @@ public final class MessageService {
             return fallback.get(key);
         }
         throw new IllegalArgumentException("Missing message key in en_US catalog: " + key);
-    }
-
-    private String lookup(String locale, String key) {
-        Map<String, String> catalog = catalogs.get(locale);
-        if (catalog == null || !catalog.containsKey(key)) {
-            throw new IllegalArgumentException("Missing message key in en_US catalog: " + key);
-        }
-        return catalog.get(key);
     }
 }
